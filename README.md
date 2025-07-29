@@ -57,7 +57,7 @@ A full-stack Next.js application that allows users to generate React components 
    
    Update `.env.local` with your values:
    \`\`\`env
-   MONGODB_URI=mongodb://localhost:27017/componentai
+   MONGODB_URI=your mongodb url
    JWT_SECRET=your-super-secret-jwt-key-here
    OPENAI_API_KEY=your-openai-api-key-here
    \`\`\`
