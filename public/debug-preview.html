@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Debug Preview</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div style="padding: 20px;">
+    <h2>Debug Information</h2>
+    <div id="debug-info" style="background: #f3f4f6; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-family: monospace; white-space: pre-wrap;"></div>
+    
+    <h2>Component Preview</h2>
+    <div id="root" style="border: 2px solid #e5e7eb; padding: 20px; border-radius: 8px;">
+      <div style="color: #6b7280;">Waiting for component...</div>
+    </div>
+  </div>
+
+  <script>
+    const debugInfo = document.getElementById('debug-info');
+    
+    function log(message) {
+      console.log(message);
+      debugInfo.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+    }
+    
+    log('Debug preview loaded');
+    
+    window.addEventListener('message', function(event) {
+      if (event.data.type === 'UPDATE_COMPONENT') {
+        log('Received component code: ' + event.data.jsx.length + ' characters');
+        updateComponent(event.data.jsx, event.data.css);
+      }
+    });
+
+    function updateComponent(jsxCode, cssCode = '') {
+      try {
+        log('Starting component update...');
+        
+        // Clean the code
+        let cleanedCode = jsxCode
+          .replace(/import\s+.*?from\s+['"][^'"]*['"];?\s*/g, '')
+          .replace(/export\s+default\s+/g, '')
+          .replace(/export\s+/g, '');
+        
+        log('Cleaned code length: ' + cleanedCode.length);
+        log('Code preview: ' + cleanedCode.substring(0, 100) + '...');
+        
+        // Create script
+        const script = document.createElement('script');
+        script.type = 'text/babel';
+        
+        script.textContent = `
+          try {
+            const { useState, useEffect } = React;
+            
+            ${cleanedCode}
+            
+            // Try to find and render the component
+            const componentMatch = \`${cleanedCode}\`.match(/(?:function\\s+|const\\s+)([A-Z][a-zA-Z0-9]*)/);
+            
+            if (componentMatch) {
+              const componentName = componentMatch[1];
+              console.log('Found component name:', componentName);
+              
+              const ComponentFunction = eval(componentName);
+              console.log('Component function type:', typeof ComponentFunction);
+              
+              if (typeof ComponentFunction === 'function') {
+                const root = ReactDOM.createRoot(document.getElementById('root'));
+                root.render(React.createElement(ComponentFunction));
+                console.log('Component rendered!');
+              } else {
+                throw new Error('Component is not a function');
+              }
+            } else {
+              throw new Error('No component found');
+            }
+            
+          } catch (error) {
+            console.error('Render error:', error);
+            document.getElementById('root').innerHTML = '<div style="color: red;">Error: ' + error.message + '</div>';
+          }
+        `;
+        
+        document.body.appendChild(script);
+        log('Script added to document');
+        
+      } catch (error) {
+        log('Update error: ' + error.message);
+      }
+    }
+
+    // Send ready message
+    window.parent?.postMessage({ type: 'PREVIEW_READY' }, '*');
+    log('Ready message sent');
+  </script>
+</body>
+</html>
